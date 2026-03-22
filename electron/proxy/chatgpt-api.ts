@@ -46,6 +46,7 @@ export async function sendToChatGPT({ prompt, systemPrompt, mainWindow }: SendOp
 
     let fullText = '';
     let lastSentCode = '';
+    let done = false;
 
     request.on('response', (response) => {
       if (response.statusCode === 401 || response.statusCode === 403) {
@@ -75,6 +76,7 @@ export async function sendToChatGPT({ prompt, systemPrompt, mainWindow }: SendOp
           if (!parsed) continue;
 
           if (parsed.type === 'done') {
+            done = true;
             const finalCode = extractCodeFromMarkdown(fullText);
             if (finalCode !== lastSentCode) {
               mainWindow.webContents.send('chatgpt:chunk', finalCode);
@@ -100,10 +102,20 @@ export async function sendToChatGPT({ prompt, systemPrompt, mainWindow }: SendOp
       });
 
       response.on('end', () => {
-        if (fullText && !lastSentCode) {
-          mainWindow.webContents.send('chatgpt:chunk', extractCodeFromMarkdown(fullText));
+        // Process any remaining buffer content
+        if (buffer) {
+          const parsed = parseSSELine(buffer);
+          if (parsed?.type === 'content' && parsed.text) {
+            fullText = parsed.text;
+          }
         }
-        mainWindow.webContents.send('chatgpt:done');
+
+        if (!done) {
+          if (fullText && !lastSentCode) {
+            mainWindow.webContents.send('chatgpt:chunk', extractCodeFromMarkdown(fullText));
+          }
+          mainWindow.webContents.send('chatgpt:done');
+        }
       });
     });
 

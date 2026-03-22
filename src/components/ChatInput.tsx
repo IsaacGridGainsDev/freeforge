@@ -4,7 +4,7 @@ import { useChatGPT } from '../hooks/useChatGPT';
 
 export default function ChatInput() {
   const [input, setInput] = useState('');
-  const { isGenerating, error } = useAppState();
+  const { isGenerating, error, prompt: lastPrompt } = useAppState();
   const { generate } = useChatGPT();
 
   const handleSubmit = () => {
@@ -26,7 +26,7 @@ export default function ChatInput() {
         <div style={styles.error}>
           <span>{error}</span>
           <button
-            onClick={() => generate(input.trim())}
+            onClick={() => { const p = lastPrompt || input.trim(); if (p) generate(p); }}
             style={styles.retryBtn}
           >
             Retry

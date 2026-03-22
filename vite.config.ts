@@ -6,6 +6,10 @@ export default defineConfig({
   plugins: [react()],
   base: './',
   root: 'src',
+  server: {
+    port: 5173,
+    strictPort: true,
+  },
   build: {
     outDir: '../dist/renderer',
     emptyOutDir: true,

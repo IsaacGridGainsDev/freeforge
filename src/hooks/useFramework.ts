@@ -20,9 +20,8 @@ export function useFramework() {
         if (cache[cacheKey]) {
           dispatch({ type: 'SET_CODE', code: cache[cacheKey] });
         } else {
-          // Need to regenerate after framework switch
-          // Delay slightly so framework state updates first
-          setTimeout(() => generate(prompt), 50);
+          // Pass target framework explicitly to avoid stale closure
+          generate(prompt, newFramework);
         }
       }
     },

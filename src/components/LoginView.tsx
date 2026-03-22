@@ -54,7 +54,7 @@ const styles: Record<string, React.CSSProperties> = {
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
-    height: '100%',
+    height: '100vh',
     background: '#0f0f0f',
   },
   card: {

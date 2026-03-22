@@ -63,7 +63,7 @@ export default function Preview() {
       </div>
       <div style={styles.preview}>
         <SandpackProvider
-          key={`${framework}-${code.slice(0, 50)}`}
+          key={framework}
           template={getTemplate(framework)}
           files={getFiles(framework, code)}
           theme="dark"

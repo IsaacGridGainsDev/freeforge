@@ -21,6 +21,16 @@ export function openLoginWindow(parentWindow: BrowserWindow): Promise<CapturedAu
 
     let capturedToken: string | null = null;
     let capturedCookie: string | null = null;
+    let resolved = false;
+
+    const finalize = () => {
+      if (resolved || !capturedToken || !capturedCookie) return;
+      resolved = true;
+      clearInterval(interval);
+      saveTokens(capturedToken, capturedCookie);
+      loginWin.close();
+      resolve({ accessToken: capturedToken, sessionCookie: capturedCookie });
+    };
 
     // Intercept requests to capture the Authorization header
     const filter = { urls: ['https://chat.openai.com/*', 'https://chatgpt.com/*'] };
@@ -51,28 +61,18 @@ export function openLoginWindow(parentWindow: BrowserWindow): Promise<CapturedAu
     // Check periodically for both token and cookie
     const interval = setInterval(async () => {
       await checkCookies();
-      if (capturedToken && capturedCookie) {
-        clearInterval(interval);
-        saveTokens(capturedToken, capturedCookie);
-        loginWin.close();
-        resolve({ accessToken: capturedToken, sessionCookie: capturedCookie });
-      }
+      finalize();
     }, 1000);
 
     // Also check on navigation
     loginWin.webContents.on('did-navigate', async () => {
       await checkCookies();
-      if (capturedToken && capturedCookie) {
-        clearInterval(interval);
-        saveTokens(capturedToken, capturedCookie);
-        loginWin.close();
-        resolve({ accessToken: capturedToken, sessionCookie: capturedCookie });
-      }
+      finalize();
     });
 
     loginWin.on('closed', () => {
       clearInterval(interval);
-      if (!capturedToken) {
+      if (!resolved) {
         reject(new Error('Login window closed without capturing token'));
       }
     });

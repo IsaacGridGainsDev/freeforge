@@ -8,7 +8,13 @@ interface StoredTokens {
   timestamp: number;
 }
 
-const TOKEN_FILE = path.join(app.getPath('userData'), 'auth.enc');
+let _tokenFile: string | null = null;
+function getTokenFile(): string {
+  if (!_tokenFile) {
+    _tokenFile = path.join(app.getPath('userData'), 'auth.enc');
+  }
+  return _tokenFile;
+}
 
 export function saveTokens(accessToken: string, sessionCookie: string): void {
   const data: StoredTokens = {
@@ -20,18 +26,18 @@ export function saveTokens(accessToken: string, sessionCookie: string): void {
 
   if (safeStorage.isEncryptionAvailable()) {
     const encrypted = safeStorage.encryptString(json);
-    fs.writeFileSync(TOKEN_FILE, encrypted);
+    fs.writeFileSync(getTokenFile(), encrypted);
   } else {
     // Fallback: base64 (not secure, but functional for dev)
-    fs.writeFileSync(TOKEN_FILE, Buffer.from(json).toString('base64'));
+    fs.writeFileSync(getTokenFile(), Buffer.from(json).toString('base64'));
   }
 }
 
 export function loadTokens(): StoredTokens | null {
-  if (!fs.existsSync(TOKEN_FILE)) return null;
+  if (!fs.existsSync(getTokenFile())) return null;
 
   try {
-    const raw = fs.readFileSync(TOKEN_FILE);
+    const raw = fs.readFileSync(getTokenFile());
     let json: string;
 
     if (safeStorage.isEncryptionAvailable()) {
@@ -48,7 +54,7 @@ export function loadTokens(): StoredTokens | null {
 }
 
 export function clearTokens(): void {
-  if (fs.existsSync(TOKEN_FILE)) {
-    fs.unlinkSync(TOKEN_FILE);
+  if (fs.existsSync(getTokenFile())) {
+    fs.unlinkSync(getTokenFile());
   }
 }

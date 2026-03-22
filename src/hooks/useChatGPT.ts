@@ -1,6 +1,6 @@
-import { useEffect, useCallback } from 'react';
+import { useEffect, useCallback, useRef } from 'react';
 import { useAppState, useAppDispatch } from '../context/AppContext';
-import { getSystemPrompt } from '../prompts/templates';
+import { getSystemPrompt, type Framework } from '../prompts/templates';
 
 declare global {
   interface Window {
@@ -21,8 +21,16 @@ declare global {
 }
 
 export function useChatGPT() {
-  const { framework, isGenerating, prompt, cache } = useAppState();
+  const { framework, isGenerating, prompt, cache, code } = useAppState();
   const dispatch = useAppDispatch();
+
+  // Use ref to capture latest code for caching in onDone
+  const codeRef = useRef(code);
+  codeRef.current = code;
+  const promptRef = useRef(prompt);
+  promptRef.current = prompt;
+  const frameworkRef = useRef(framework);
+  frameworkRef.current = framework;
 
   useEffect(() => {
     const removeChunk = window.freeforge.chatgpt.onChunk((code) => {
@@ -30,6 +38,14 @@ export function useChatGPT() {
       dispatch({ type: 'SET_CODE', code });
     });
     const removeDone = window.freeforge.chatgpt.onDone(() => {
+      // Cache the result when generation completes
+      const currentCode = codeRef.current;
+      const currentPrompt = promptRef.current;
+      const currentFramework = frameworkRef.current;
+      if (currentCode && currentPrompt) {
+        const cacheKey = `${currentFramework}:${currentPrompt}`;
+        dispatch({ type: 'CACHE_RESULT', key: cacheKey, code: currentCode });
+      }
       dispatch({ type: 'GENERATION_DONE' });
     });
     const removeError = window.freeforge.chatgpt.onError((error) => {
@@ -44,8 +60,9 @@ export function useChatGPT() {
   }, [dispatch]);
 
   const generate = useCallback(
-    async (description: string) => {
-      const cacheKey = `${framework}:${description}`;
+    async (description: string, targetFramework?: Framework) => {
+      const fw = targetFramework || framework;
+      const cacheKey = `${fw}:${description}`;
 
       // Check cache first
       if (cache[cacheKey]) {
@@ -56,7 +73,7 @@ export function useChatGPT() {
       dispatch({ type: 'SET_PROMPT', prompt: description });
       dispatch({ type: 'START_GENERATION' });
 
-      const systemPrompt = getSystemPrompt(framework);
+      const systemPrompt = getSystemPrompt(fw);
       await window.freeforge.chatgpt.send(description, systemPrompt);
     },
     [framework, cache, dispatch]
